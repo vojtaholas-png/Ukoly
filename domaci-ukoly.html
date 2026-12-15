@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#4d96ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Domácí úkoly">
+<title>Domácí úkoly</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --safr: #4d96ff;
+    --holas: #ff6b6b;
+    --both: #6bcb77;
+    --bg: #f4f7ff;
+    --card: #ffffff;
+    --text: #2a2a2a;
+    --muted: #999;
+    --shadow: 0 4px 20px rgba(0,0,0,0.08);
+    --radius: 20px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Nunito', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  header {
+    background: linear-gradient(135deg, #4d96ff 0%, #ff6b6b 100%);
+    padding: 28px 20px 70px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -2px; left: 0; right: 0;
+    height: 50px;
+    background: var(--bg);
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  }
+  header h1 { font-family: 'Fredoka One', cursive; font-size: 2.2rem; color: white; text-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+  header p { color: rgba(255,255,255,0.85); font-weight: 700; font-size: 0.95rem; margin-top: 4px; }
+
+  .container { max-width: 720px; margin: 0 auto; padding: 0 16px 60px; }
+
+  .family-tabs { display: flex; gap: 12px; margin: 20px 0 16px; justify-content: center; }
+  .family-tab {
+    flex: 1; max-width: 200px;
+    padding: 14px 10px;
+    border-radius: 18px;
+    border: 3px solid transparent;
+    background: var(--card);
+    box-shadow: var(--shadow);
+    cursor: pointer;
+    text-align: center;
+    transition: all .25s;
+    font-family: inherit;
+  }
+  .family-tab:hover { transform: translateY(-3px); }
+  .family-tab.active { transform: translateY(-4px); box-shadow: 0 8px 30px rgba(0,0,0,0.14); }
+  .family-tab.safr { border-color: var(--safr); }
+  .family-tab.holas { border-color: var(--holas); }
+  .family-tab .tab-emoji { font-size: 1.8rem; display: block; }
+  .family-tab .tab-name { font-family: 'Fredoka One', cursive; font-size: 1.1rem; display: block; margin-top: 4px; }
+  .family-tab.safr .tab-name { color: var(--safr); }
+  .family-tab.holas .tab-name { color: var(--holas); }
+  .tab-badge {
+    display: inline-block;
+    color: white;
+    font-size: 0.65rem;
+    font-weight: 800;
+    border-radius: 20px;
+    padding: 1px 7px;
+    margin-top: 3px;
+  }
+
+  .view-tabs { display: flex; background: var(--card); border-radius: 14px; padding: 3px; box-shadow: var(--shadow); margin-bottom: 16px; gap: 3px; }
+  .view-tab-btn {
+    flex: 1; padding: 9px;
+    border: none; background: transparent;
+    border-radius: 11px;
+    font-family: 'Fredoka One', cursive; font-size: 0.95rem;
+    cursor: pointer; color: var(--muted); transition: all .2s;
+  }
+  .view-tab-btn.active { color: white; }
+
+  .week-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--card); border-radius: var(--radius);
+    padding: 14px 18px; box-shadow: var(--shadow); margin-bottom: 14px;
+  }
+  .week-nav-btn {
+    width: 38px; height: 38px; border: none;
+    background: #f0f4ff; border-radius: 10px;
+    font-size: 1.1rem; cursor: pointer; transition: background .15s;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .week-nav-btn:hover { background: #dce8ff; }
+  .week-nav-center { text-align: center; flex: 1; }
+  .week-num { font-family: 'Fredoka One', cursive; font-size: 1.3rem; }
+  .week-date { font-size: 0.8rem; color: var(--muted); font-weight: 700; margin-top: 1px; }
+  .today-btn {
+    padding: 5px 12px; border: none;
+    background: #4d96ff22; color: var(--safr);
+    border-radius: 10px; font-family: inherit;
+    font-weight: 700; font-size: 0.8rem; cursor: pointer; margin-top: 4px;
+  }
+  .today-btn:hover { background: #4d96ff33; }
+
+  .progress-wrap { background: var(--card); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); margin-bottom: 14px; }
+  .progress-label { display: flex; justify-content: space-between; font-weight: 700; font-size: 0.85rem; margin-bottom: 8px; }
+  .progress-bar-bg { background: #eee; border-radius: 10px; height: 12px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; border-radius: 10px; transition: width .5s ease; }
+
+  .section-title { font-family: 'Fredoka One', cursive; font-size: 1.15rem; margin: 18px 0 10px; }
+
+  .task-card {
+    background: var(--card); border-radius: var(--radius);
+    padding: 15px 18px; margin-bottom: 10px;
+    box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 14px;
+    border-left: 5px solid transparent; transition: all .2s;
+  }
+  .task-card:hover { transform: translateX(3px); }
+  .task-card.done { opacity: 0.5; background: #f8f8f8; }
+  .task-card.done .task-title { text-decoration: line-through; color: var(--muted); }
+
+  .task-check {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 3px solid; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0; font-size: 1.1rem; transition: all .2s; background: transparent;
+  }
+  .task-check.checked { color: white !important; border-color: transparent !important; }
+  .task-check:hover { transform: scale(1.12); }
+
+  .task-info { flex: 1; }
+  .task-title { font-weight: 800; font-size: 1rem; }
+  .task-who {
+    display: inline-flex; align-items: center; gap: 5px; margin-top: 4px;
+    font-size: 0.75rem; font-weight: 700; padding: 2px 10px; border-radius: 20px;
+  }
+  .task-who.safr { background: #4d96ff22; color: var(--safr); }
+  .task-who.holas { background: #ff6b6b22; color: var(--holas); }
+  .task-who.both { background: #6bcb7722; color: #3a9b48; }
+
+  .month-label { font-family: 'Fredoka One', cursive; font-size: 1rem; color: var(--muted); margin: 16px 0 6px 4px; }
+  .week-row {
+    background: var(--card); border-radius: 14px; padding: 12px 16px; margin-bottom: 6px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    display: flex; align-items: center; gap: 10px;
+    cursor: pointer; transition: all .2s; border-left: 4px solid transparent;
+  }
+  .week-row:hover { transform: translateX(3px); box-shadow: var(--shadow); }
+  .week-row.current-week { border-left-color: var(--safr); background: #f0f6ff; }
+  .week-row .wr-num { font-family: 'Fredoka One', cursive; font-size: 1rem; min-width: 28px; color: var(--muted); }
+  .week-row .wr-date { font-size: 0.75rem; color: var(--muted); font-weight: 600; min-width: 140px; }
+  .week-row .wr-tasks { display: flex; gap: 5px; flex-wrap: wrap; flex: 1; }
+  .wr-chip { font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+  .wr-progress { font-size: 0.75rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+
+  .empty { text-align: center; padding: 40px; color: var(--muted); font-weight: 700; font-size: 0.95rem; }
+  .empty .em { font-size: 2.5rem; display: block; margin-bottom: 10px; }
+
+  @keyframes pop { 0%{transform:scale(1)} 50%{transform:scale(1.35)} 100%{transform:scale(1)} }
+  .popping { animation: pop .3s ease; }
+
+  .year-tabs { display: flex; gap: 8px; justify-content: center; margin: -6px 0 14px; }
+  .year-btn {
+    padding: 6px 18px; border: 2px solid #e3e8f5; background: var(--card);
+    border-radius: 20px; font-family: 'Fredoka One', cursive; font-size: 0.95rem;
+    color: var(--muted); cursor: pointer; transition: all .2s;
+  }
+  .year-btn.active { color: white; border-color: transparent; }
+  .app-foot { text-align: center; color: var(--muted); font-size: 0.7rem; font-weight: 700; margin-top: 24px; opacity: .7; }
+
+</style>
+</head>
+<body>
+<header>
+  <h1>🏠 Domácí úkoly</h1>
+  <p id="header-date"></p>
+</header>
+<div class="container">
+  <div class="family-tabs">
+    <button class="family-tab safr active" id="tab-safr" onclick="setFamily('safr')">
+      <span class="tab-emoji">🔵</span>
+      <span class="tab-name">Šafrovi</span>
+      <span class="tab-badge" id="badge-safr"></span>
+    </button>
+    <button class="family-tab holas" id="tab-holas" onclick="setFamily('holas')">
+      <span class="tab-emoji">🔴</span>
+      <span class="tab-name">Holasovi</span>
+      <span class="tab-badge" id="badge-holas"></span>
+    </button>
+  </div>
+  <div class="view-tabs">
+    <button class="view-tab-btn active" id="vbtn-week" onclick="setView('week')">📅 Tento týden</button>
+    <button class="view-tab-btn" id="vbtn-all" onclick="setView('all')">📋 Celý rok</button>
+  </div>
+  <div class="year-tabs" id="year-tabs"></div>
+  <div id="main"></div>
+  <div class="app-foot" id="app-foot"></div>
+</div>
+
+<script src="rozpis.js"></script>
+<script>
+// Rozpis se načítá ze souboru rozpis.js (window.SCHEDULES)
+let SCHEDULE = [];
+
+const TASK_KEYS = ['sekani','vyvoz','schody','pergola','bazen'];
+const TASK_LABELS = {
+  sekani: '🌿 Sekání zahrady',
+  vyvoz:  '🗑️ Vývoz popelnic',
+  schody: '🧹 Úklid schodů',
+  pergola:'🪑 Úklid pergoly',
+  bazen:  '🏊 Péče o bazén',
+};
+
+let state = { family: 'safr', view: 'week', currentWeek: 1, done: {}, year: 2026 };
+
+const YEARS = Object.keys(window.SCHEDULES).map(Number).sort((a,b)=>a-b);
+function yearStart(y) { const [a,b,d] = window.SCHEDULES[y].start.split('-').map(Number); return new Date(a, b-1, d); }
+function yearWeeks(y) { return window.SCHEDULES[y].weeks.length; }
+function todayInYear(y) {
+  const s = yearStart(y), t = new Date();
+  return t >= s && t < new Date(s.getTime() + yearWeeks(y)*7*864e5);
+}
+// Rok, který se má zobrazit po otevření: ten, do kterého spadá dnešek
+function pickYear() {
+  for (const y of YEARS) if (todayInYear(y)) return y;
+  return new Date() < yearStart(YEARS[0]) ? YEARS[0] : YEARS[YEARS.length-1];
+}
+function getCurrentWeek() {
+  const diff = Math.floor((new Date() - yearStart(state.year)) / (7*24*3600*1000));
+  return Math.max(1, Math.min(yearWeeks(state.year), diff + 1));
+}
+// Rok konce týdne (poslední týden roku zasahuje do ledna dalšího roku)
+function rowYear(w) {
+  const s = yearStart(state.year);
+  return new Date(s.getTime() + ((w-1)*7 + 6)*864e5).getFullYear();
+}
+function isCurrentWeek(w) { return todayInYear(state.year) && w === getCurrentWeek(); }
+
+// ===== FIRESTORE SYNC =====
+let db = null;
+let unsubscribe = null;
+const docId = () => 'splneno-' + state.year;            // jeden dokument na rok
+const lsKey = () => state.year === 2026 ? 'ukoly-v2' : 'ukoly-v2-' + state.year;
+
+async function initFirestore() {
+  try {
+    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+    const { getFirestore } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+    const app = initializeApp({
+      apiKey: "AIzaSyCWQKgdV0j8VV_dF1c7b7kPpTMlUwSBRoo",
+      authDomain: "ukoly-zahrada.firebaseapp.com",
+      projectId: "ukoly-zahrada",
+      storageBucket: "ukoly-zahrada.firebasestorage.app",
+      messagingSenderId: "101044245869",
+      appId: "1:101044245869:web:ec22c6c1648520b09bf664"
+    });
+    db = getFirestore(app);
+    await subscribe();
+  } catch(e) { console.log('Firestore init error:', e); }
+}
+
+// Poslouchá změny zvoleného roku v reálném čase (všechna zařízení se aktualizují)
+async function subscribe() {
+  if (!db) return;
+  if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+  const { doc, onSnapshot } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+  const year = state.year;
+  unsubscribe = onSnapshot(doc(db, 'ukoly', docId()), snap => {
+    if (year !== state.year) return;
+    state.done = snap.exists() ? (snap.data().done || {}) : {};
+    render();
+  });
+}
+
+async function save() {
+  try { localStorage.setItem(lsKey(), JSON.stringify(state.done)); } catch(e){}
+  if (!db) return;
+  try {
+    const { doc, setDoc } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+    await setDoc(doc(db, 'ukoly', docId()), { done: state.done });
+  } catch(e) { console.log('Firestore save error:', e); }
+}
+
+function load() {
+  state.done = {};
+  try { const d = localStorage.getItem(lsKey()); if(d) state.done = JSON.parse(d); } catch(e){}
+}
+
+function setYear(y) {
+  if (y === state.year) return;
+  state.year = y;
+  SCHEDULE = window.SCHEDULES[y].weeks;
+  load();
+  state.currentWeek = todayInYear(y) ? getCurrentWeek() : 1;
+  subscribe();
+  render();
+}
+
+function getKey(w,t,f) { return `${w}-${t}-${f}`; }
+function isDone(w,t,f) { return !!state.done[getKey(w,t,f)]; }
+function toggleDone(w,t,f) { const k=getKey(w,t,f); state.done[k]=!state.done[k]; save(); }
+
+function whoFor(val, family) {
+  if (!val || val==='-') return 'none';
+  const v = val.toLowerCase();
+  const hasSafr = v.includes('šafrovi');
+  const hasHolas = v.includes('holasovi');
+  if (hasSafr && hasHolas) return 'both';
+  if (family==='safr' && hasSafr) return 'mine';
+  if (family==='holas' && hasHolas) return 'mine';
+  return 'other';
+}
+
+function myTasks(week, family) {
+  const row = SCHEDULE.find(r=>r.w===week);
+  if (!row) return [];
+  return TASK_KEYS.filter(k => { const w=whoFor(row[k],family); return w==='mine'||w==='both'; });
+}
+
+function weekProgress(week, family) {
+  const tasks = myTasks(week, family);
+  if (!tasks.length) return null;
+  const done = tasks.filter(t=>isDone(week,t,family)).length;
+  return {done, total:tasks.length};
+}
+
+function getColor(f) { return f==='safr' ? '#4d96ff' : '#ff6b6b'; }
+
+function setFamily(f) {
+  state.family = f;
+  document.getElementById('tab-safr').classList.toggle('active', f==='safr');
+  document.getElementById('tab-holas').classList.toggle('active', f==='holas');
+  const c = getColor(f);
+  document.getElementById('vbtn-week').style.background = c;
+  document.getElementById('vbtn-all').style.background = '';
+  document.getElementById('vbtn-week').classList.add('active');
+  document.getElementById('vbtn-all').classList.remove('active');
+  render();
+}
+
+function setView(v) {
+  state.view = v;
+  const c = getColor(state.family);
+  document.getElementById('vbtn-week').classList.toggle('active', v==='week');
+  document.getElementById('vbtn-all').classList.toggle('active', v==='all');
+  document.getElementById('vbtn-week').style.background = v==='week' ? c : '';
+  document.getElementById('vbtn-all').style.background = v==='all' ? c : '';
+  render();
+}
+
+function updateBadges() {
+  ['safr','holas'].forEach(f => {
+    const tasks = myTasks(state.currentWeek, f);
+    const pending = tasks.filter(t=>!isDone(state.currentWeek,t,f)).length;
+    const b = document.getElementById('badge-'+f);
+    b.textContent = pending>0 ? pending+' zbývá' : '✓ hotovo';
+    b.style.background = pending>0 ? '#ff6b6b' : '#6bcb77';
+  });
+}
+
+function renderYears() {
+  const box = document.getElementById('year-tabs');
+  box.style.display = YEARS.length > 1 ? 'flex' : 'none';
+  const c = getColor(state.family);
+  box.innerHTML = YEARS.map(y =>
+    `<button class="year-btn${y===state.year?' active':''}" style="${y===state.year?'background:'+c:''}" onclick="setYear(${y})">${y}</button>`
+  ).join('');
+  // barva aktivní záložky (Tento týden / Celý rok) hned po načtení
+  document.getElementById('vbtn-week').style.background = state.view==='week' ? c : '';
+  document.getElementById('vbtn-all').style.background = state.view==='all' ? c : '';
+  document.getElementById('app-foot').textContent = 'Rozpis ze dne ' + (window.ROZPIS_VERZE || '');
+}
+
+function render() {
+  const d = new Date();
+  document.getElementById('header-date').textContent = d.toLocaleDateString('cs-CZ',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  renderYears();
+  updateBadges();
+  const main = document.getElementById('main');
+  main.innerHTML = '';
+  if (state.view==='week') renderWeek(main);
+  else renderAll(main);
+}
+
+function renderWeek(container) {
+  const f = state.family, c = getColor(f);
+  const row = SCHEDULE.find(r=>r.w===state.currentWeek);
+  const isNowWeek = isCurrentWeek(state.currentWeek);
+
+  // Nav
+  const nav = document.createElement('div');
+  nav.className = 'week-nav';
+  nav.innerHTML = `
+    <button class="week-nav-btn" onclick="changeWeek(-1)">◀</button>
+    <div class="week-nav-center">
+      <div class="week-num" style="color:${c}">Týden ${state.currentWeek}</div>
+      <div class="week-date">${row ? row.date+' '+rowYear(row.w) : ''}</div>
+      ${!isNowWeek
+        ? `<button class="today-btn" onclick="goToToday()" style="color:${c};background:${c}22">↩ Dnes</button>`
+        : `<div style="font-size:0.72rem;color:${c};font-weight:700;margin-top:3px">← aktuální týden</div>`}
+    </div>
+    <button class="week-nav-btn" onclick="changeWeek(1)">▶</button>
+  `;
+  container.appendChild(nav);
+  if (!row) return;
+
+  // Progress
+  const prog = weekProgress(state.currentWeek, f);
+  if (prog) {
+    const pct = Math.round(prog.done/prog.total*100);
+    const pw = document.createElement('div');
+    pw.className = 'progress-wrap';
+    pw.innerHTML = `
+      <div class="progress-label">
+        <span>Splněno tento týden</span>
+        <span style="color:${c}">${prog.done}/${prog.total} (${pct}%)</span>
+      </div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%;background:${c}"></div></div>
+    `;
+    container.appendChild(pw);
+  }
+
+  // My tasks
+  const myTitle = document.createElement('div');
+  myTitle.className = 'section-title';
+  myTitle.style.color = c;
+  myTitle.textContent = f==='safr' ? '🔵 Úkoly Šafrových' : '🔴 Úkoly Holasových';
+  container.appendChild(myTitle);
+
+  let hasMine = false;
+  TASK_KEYS.forEach(k => {
+    const val = row[k];
+    const wf = whoFor(val, f);
+    if (wf!=='mine' && wf!=='both') return;
+    hasMine = true;
+    const done = isDone(state.currentWeek, k, f);
+    const wClass = wf==='both' ? 'both' : (f==='safr' ? 'safr' : 'holas');
+    const wLabel = wf==='both' ? '🟢 Oba' : (f==='safr' ? '🔵 Šafrovi' : '🔴 Holasovi');
+    const displayTitle = (k==='bazen' && val && val!=='-' && val.length>12)
+      ? '🏊 ' + val : TASK_LABELS[k];
+    const card = document.createElement('div');
+    card.className = 'task-card' + (done?' done':'');
+    card.id = 'tc-'+k;
+    card.style.borderLeftColor = c;
+    card.innerHTML = `
+      <div class="task-check${done?' checked':''}" style="${done?'background:'+c+';':'border-color:'+c+';color:'+c+';'}" onclick="toggle('${k}')">
+        ${done?'✓':''}
+      </div>
+      <div class="task-info">
+        <div class="task-title">${displayTitle}</div>
+        <div class="task-who ${wClass}">${wLabel}</div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+  if (!hasMine) {
+    container.innerHTML += `<div class="empty"><span class="em">😴</span>Tento týden žádné úkoly!</div>`;
+  }
+
+  // Other family (read-only checkboxes)
+  const otherF = f==='safr' ? 'holas' : 'safr';
+  const otherColor = f==='safr' ? '#ff6b6b' : '#4d96ff';
+  const otherTitle = document.createElement('div');
+  otherTitle.className = 'section-title';
+  otherTitle.style.color = otherColor;
+  otherTitle.textContent = f==='safr' ? '🔴 Holasovi tento týden:' : '🔵 Šafrovi tento týden:';
+  container.appendChild(otherTitle);
+
+  let hasOther = false;
+  TASK_KEYS.forEach(k => {
+    const val = row[k];
+    if (whoFor(val,f)!=='other') return;
+    hasOther = true;
+    const otherDone = isDone(state.currentWeek, k, otherF);
+    const card = document.createElement('div');
+    card.className = 'task-card' + (otherDone ? ' done' : '');
+    card.style.borderLeftColor = otherColor;
+    card.style.opacity = otherDone ? '0.5' : '1';
+    // Read-only checkbox — cursor default, no onclick
+    const checkStyle = otherDone
+      ? `background:${otherColor};border-color:${otherColor};color:white;cursor:default;`
+      : `border-color:${otherColor};color:${otherColor};cursor:default;`;
+    card.innerHTML = `
+      <div class="task-check ${otherDone?'checked':''}" style="${checkStyle}">
+        ${otherDone ? '✓' : ''}
+      </div>
+      <div class="task-info">
+        <div class="task-title">${TASK_LABELS[k]}</div>
+        <div class="task-who ${f==='safr'?'holas':'safr'}">${f==='safr'?'🔴 Holasovi':'🔵 Šafrovi'}</div>
+      </div>
+      ${otherDone ? '<div style="font-size:1.2rem">✅</div>' : '<div style="font-size:1.2rem;color:#ddd">⬜</div>'}
+    `;
+    container.appendChild(card);
+  });
+  if (!hasOther) {
+    const el = document.createElement('div');
+    el.style.cssText='text-align:center;color:var(--muted);font-weight:700;font-size:0.85rem;padding:8px 0 20px';
+    el.textContent = 'Druhá rodina má tento týden volno 🎉';
+    container.appendChild(el);
+  }
+}
+
+function renderAll(container) {
+  const f = state.family, c = getColor(f);
+  let currentMonth = '';
+  SCHEDULE.forEach(row => {
+    const parts = row.date.split(' ');
+    const month = parts[parts.length-1];
+    if (month !== currentMonth) {
+      currentMonth = month;
+      const ml = document.createElement('div');
+      ml.className = 'month-label';
+      ml.textContent = '📅 ' + month.charAt(0).toUpperCase()+month.slice(1)+' '+rowYear(row.w);
+      container.appendChild(ml);
+    }
+    const tasks = myTasks(row.w, f);
+    const prog = weekProgress(row.w, f);
+    const isNow = isCurrentWeek(row.w);
+    const wr = document.createElement('div');
+    wr.className = 'week-row'+(isNow?' current-week':'');
+    wr.onclick = () => { state.currentWeek=row.w; setView('week'); };
+    let chips = '';
+    tasks.forEach(k => {
+      const done = isDone(row.w,k,f);
+      chips += `<span class="wr-chip" style="background:${done?c+'33':'#f2f2f2'};color:${done?c:'var(--muted)'};${done?'text-decoration:line-through':''}">
+        ${TASK_LABELS[k].split(' ').slice(1).join(' ')}
+      </span>`;
+    });
+    if (!chips) chips = `<span style="color:var(--muted);font-size:0.72rem;font-weight:600">Volný týden</span>`;
+    const progText = prog ? (prog.done===prog.total ? '✓' : prog.done+'/'+prog.total) : '—';
+    const progColor = prog && prog.done===prog.total && prog.total>0 ? '#6bcb77' : 'var(--muted)';
+    wr.innerHTML = `
+      <div class="wr-num">${row.w}</div>
+      <div class="wr-date">${row.date}</div>
+      <div class="wr-tasks">${chips}</div>
+      <div class="wr-progress" style="color:${progColor}">${progText}</div>
+    `;
+    container.appendChild(wr);
+  });
+}
+
+function toggle(k) {
+  toggleDone(state.currentWeek, k, state.family);
+  const card = document.getElementById('tc-'+k);
+  if (card) {
+    const check = card.querySelector('.task-check');
+    check.classList.add('popping');
+    setTimeout(()=>check.classList.remove('popping'),300);
+  }
+  setTimeout(()=>render(),300);
+}
+function changeWeek(d) { state.currentWeek=Math.max(1,Math.min(yearWeeks(state.year),state.currentWeek+d)); render(); }
+function goToToday() {
+  const y = pickYear();
+  if (y !== state.year) { setYear(y); return; }
+  state.currentWeek = getCurrentWeek(); render();
+}
+
+
+state.year = pickYear();
+SCHEDULE = window.SCHEDULES[state.year].weeks;
+load();
+state.currentWeek = getCurrentWeek();
+render();
+initFirestore(); // Připoj Firestore a poslouchej změny
+
+// Service worker (instalace jako appka + načítání aktualizací)
+if ('serviceWorker' in navigator) {
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloaded) { reloaded = true; location.reload(); } // nová verze -> načti ji
+  });
+  navigator.serviceWorker.register('sw.js').catch(e => console.log('SW:', e));
+}
+
+</script>
+</body>
+</html>
