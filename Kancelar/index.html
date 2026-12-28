@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#00784a">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kancelář">
+<title>Úkoly v kanceláři</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #00784a;
+    --green-dark: #005a38;
+    --green-soft: #e3f3ea;
+    --bg: #f2f8f4;
+    --card: #ffffff;
+    --text: #1d2b24;
+    --muted: #64756c;
+    --line: #dde8e1;
+    --shadow: 0 3px 14px rgba(0,60,35,0.08);
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Nunito', 'Segoe UI', Arial, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+  button, select { font-family: inherit; color: inherit; }
+  button:focus-visible, select:focus-visible { outline: 3px solid #7cc9a2; outline-offset: 2px; }
+
+  header { background: var(--green); padding: 24px 20px 58px; text-align: center; color: #fff; }
+  header h1 { font-size: 1.8rem; font-weight: 900; }
+  header p { font-weight: 700; font-size: 0.95rem; margin-top: 2px; opacity: .9; }
+
+  .container { max-width: 720px; margin: -38px auto 0; padding: 0 16px 50px; }
+
+  .person-tabs { display: flex; gap: 10px; margin-bottom: 14px; }
+  .person-tab {
+    flex: 1; min-width: 0; padding: 12px 6px; border-radius: var(--radius);
+    border: 3px solid transparent; background: var(--card); box-shadow: var(--shadow);
+    cursor: pointer; text-align: center;
+  }
+  .person-tab.active { border-color: var(--c); }
+  .avatar {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 36px; height: 36px; border-radius: 50%; background: var(--c); color: #fff;
+    font-weight: 900; font-size: 1.1rem;
+  }
+  .person-tab .tab-name { font-weight: 900; font-size: 1.1rem; display: block; margin-top: 4px; color: var(--c); }
+  .tab-badge { display: inline-block; font-size: 0.75rem; font-weight: 800; border-radius: 20px; padding: 1px 9px; margin-top: 3px; background: #eceff0; color: #4b5a52; }
+  .tab-badge.ok { background: var(--green-soft); color: var(--green-dark); }
+
+  .view-tabs { display: flex; background: var(--card); border-radius: 14px; padding: 4px; box-shadow: var(--shadow); margin-bottom: 14px; gap: 4px; }
+  .view-tab-btn { flex: 1; padding: 11px 4px; border: none; background: transparent; border-radius: 11px; font-weight: 800; font-size: 0.95rem; cursor: pointer; color: var(--muted); }
+  .view-tab-btn.active { color: #fff; background: var(--green); }
+
+  .year-tabs { display: flex; gap: 8px; justify-content: center; margin: 0 0 14px; }
+  .year-btn { padding: 6px 18px; border: 2px solid var(--line); background: var(--card); border-radius: 20px; font-weight: 800; cursor: pointer; color: var(--muted); }
+  .year-btn.active { color: #fff; background: var(--green); border-color: var(--green); }
+
+  .card { background: var(--card); border-radius: var(--radius); padding: 15px 18px; box-shadow: var(--shadow); margin-bottom: 12px; }
+  .week-nav { display: flex; align-items: center; justify-content: space-between; }
+  .week-nav-btn { width: 44px; height: 44px; border: none; background: var(--green-soft); color: var(--green-dark); border-radius: 12px; font-size: 1.05rem; cursor: pointer; }
+  .week-nav-btn:disabled { opacity: .35; cursor: default; }
+  .week-nav-center { text-align: center; flex: 1; }
+  .week-num { font-weight: 900; font-size: 1.3rem; color: var(--green-dark); }
+  .week-date { font-size: 0.9rem; color: var(--muted); font-weight: 700; }
+  .now-label { font-size: 0.8rem; color: var(--green); font-weight: 800; margin-top: 2px; }
+  .today-btn { padding: 5px 14px; border: none; background: var(--green-soft); color: var(--green-dark); border-radius: 10px; font-weight: 800; font-size: 0.85rem; cursor: pointer; margin-top: 5px; }
+
+  .progress-label { display: flex; justify-content: space-between; font-weight: 700; font-size: 0.9rem; margin-bottom: 8px; }
+  .progress-bar-bg { background: #e8eeea; border-radius: 10px; height: 10px; overflow: hidden; }
+  .progress-bar-fill { height: 100%; border-radius: 10px; }
+
+  .section-title { font-weight: 900; font-size: 1.1rem; margin: 20px 0 10px; }
+
+  .task-card { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; border: none; font-size: 1rem; margin-bottom: 10px; }
+  button.task-card { cursor: pointer; }
+  .task-check { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--c); display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.1rem; font-weight: 900; color: #fff; }
+  .done .task-check { background: var(--c); }
+  .task-info { flex: 1; min-width: 0; }
+  .task-title { font-weight: 800; display: block; }
+  .done .task-title { text-decoration: line-through; color: var(--muted); }
+  .task-sub { display: block; font-size: 0.82rem; font-weight: 700; color: var(--muted); margin-top: 1px; }
+  .other { padding: 11px 18px; box-shadow: none; border: 1px solid var(--line); }
+  .other .task-check { width: 24px; height: 24px; border-width: 2px; font-size: .8rem; }
+  .who { font-weight: 900; color: var(--c); font-size: .95rem; }
+
+  .month-label { font-weight: 900; font-size: 1rem; color: var(--green-dark); margin: 18px 0 6px 4px; }
+  .week-row { background: var(--card); border: 2px solid transparent; border-radius: 14px; padding: 11px 14px; margin-bottom: 6px; box-shadow: 0 2px 8px rgba(0,60,35,0.05); display: flex; align-items: center; gap: 10px; cursor: pointer; width: 100%; text-align: left; }
+  .week-row.current-week { border-color: var(--green); }
+  .wr-num { font-weight: 900; min-width: 24px; color: var(--muted); }
+  .wr-date { font-size: 0.82rem; color: var(--muted); font-weight: 700; width: 92px; flex-shrink: 0; }
+  .wr-tasks { display: flex; gap: 5px; flex-wrap: wrap; flex: 1; }
+  .wr-chip { font-size: 0.78rem; font-weight: 700; padding: 2px 9px; border-radius: 10px; background: #eef2f0; color: #3c4b43; }
+  .wr-chip.done { background: var(--green-soft); color: var(--green-dark); text-decoration: line-through; }
+  .wr-progress { font-size: 0.82rem; font-weight: 800; color: var(--muted); white-space: nowrap; }
+
+  .print-card h2 { font-size: 1.1rem; font-weight: 900; }
+  .print-card p { color: var(--muted); font-weight: 600; font-size: .92rem; margin: 3px 0 12px; }
+  .print-row { display: flex; gap: 10px; }
+  .print-row select { flex: 1; min-width: 0; padding: 0 12px; border: 2px solid var(--line); border-radius: 12px; font-size: 1rem; font-weight: 700; background: #fff; }
+  .big-btn { padding: 12px 20px; border: none; border-radius: 12px; background: var(--green); color: #fff; font-weight: 800; font-size: 1rem; cursor: pointer; }
+  .rules { list-style: none; }
+  .rules li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-weight: 700; font-size: .95rem; }
+  .rules li:first-child { border-top: none; }
+  .rules span:last-child { color: var(--muted); white-space: nowrap; }
+
+  .app-foot { text-align: center; color: var(--muted); font-size: 0.8rem; font-weight: 700; margin-top: 24px; }
+  .app-foot .warn { color: #a33b12; }
+
+  /* ===== TISK ===== */
+  #print-area { display: none; }
+  @page { size: A4 portrait; margin: 11mm 11mm 10mm; }
+  @media print {
+    header, .container { display: none !important; }
+    body { background: #fff; min-height: 0; color: #000; }
+    #print-area { display: block; }
+    .sheet { break-after: page; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .sheet:last-child { break-after: auto; }
+    .sh-head { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.2mm solid var(--green); padding: 2.5mm 0 2mm; margin-bottom: 3mm; }
+    .sh-head h1 { font-size: 19pt; font-weight: 900; color: var(--green-dark); line-height: 1.1; }
+    .sh-head div { font-size: 13pt; font-weight: 800; }
+    .sheet table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .sheet th { background: var(--green); color: #fff; font-size: 9pt; font-weight: 800; padding: 1.4mm 1mm; border: .25mm solid var(--green); line-height: 1.15; vertical-align: middle; }
+    .sheet th small { display: block; font-size: 7.5pt; font-weight: 600; }
+    .sheet td { border: .25mm solid #b9c9c0; text-align: center; font-size: 10.5pt; font-weight: 700; padding: 0 1mm; white-space: nowrap; }
+    .sheet tr.new-month td { border-top: .7mm solid var(--green-dark); }
+    .sheet td.date { font-size: 9.5pt; }
+    .sheet td.wk { font-weight: 900; }
+    .sheet td.none { background: #f3f5f4; }
+    .box { display: inline-block; width: 3.4mm; height: 3.4mm; border: .35mm solid #333; border-radius: .6mm; background: #fff; vertical-align: -.5mm; margin-right: 1.5mm; }
+    .year-sheet td { height: 8.7mm; }
+    .month-sheet td { height: 26mm; font-size: 13pt; white-space: normal; }
+    .month-sheet td.date { font-size: 11.5pt; }
+    .month-sheet .box { display: block; width: 7mm; height: 7mm; margin: 0 auto 1.5mm; }
+    .sh-foot { margin-top: 3mm; font-size: 9pt; font-weight: 600; color: #333; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Úkoly v kanceláři</h1>
+  <p id="header-date"></p>
+</header>
+<div class="container">
+  <div class="person-tabs" id="person-tabs"></div>
+  <div class="view-tabs">
+    <button class="view-tab-btn" id="vbtn-week" onclick="setView('week')">Týden</button>
+    <button class="view-tab-btn" id="vbtn-all" onclick="setView('all')">Celý rok</button>
+    <button class="view-tab-btn" id="vbtn-print" onclick="setView('print')">Tisk</button>
+  </div>
+  <div class="year-tabs" id="year-tabs"></div>
+  <div id="main"></div>
+  <div class="app-foot"><div id="sync"></div><div id="app-foot"></div></div>
+</div>
+<div id="print-area"></div>
+
+<script src="rozpis.js"></script>
+<script>
+// ===== LIDÉ A ÚKOLY =====
+const PEOPLE = {
+  pavla: { name: 'Pavla', gen: 'Pavly', color: '#00784a', tint: '#dcf1e5' },
+  eva:   { name: 'Eva',   gen: 'Evy',   color: '#b4530a', tint: '#fdebd3' },
+  radek: { name: 'Radek', gen: 'Radka', color: '#2560b0', tint: '#dfeafa' },
+};
+const TASKS = {
+  vysavani:    { icon: '🧹', title: 'Vysávání',                       short: 'Vysávání',     freq: '1× týdně' },
+  wc:          { icon: '🚽', title: 'Umytí WC, umyvadla a podlahy',   short: 'WC + umyvadlo + podlaha', chip: 'WC', freq: '1× týdně' },
+  kos:         { icon: '🗑️', title: 'Vynést koš u kávovaru',          short: 'Koš u kávovaru', freq: '1× týdně' },
+  prach:       { icon: '🪶', title: 'Utřít prach',                    short: 'Utřít prach',  freq: '1× za 14 dní' },
+  lednice:     { icon: '🧊', title: 'Vyhodit prošlé potraviny z lednice', short: 'Prošlé věci z lednice', chip: 'Lednice', freq: '1× měsíčně' },
+  skartovacka: { icon: '📄', title: 'Vyprázdnit skartovačku',         short: 'Skartovačka',  freq: '1× měsíčně' },
+};
+const PK = Object.keys(PEOPLE), TK = Object.keys(TASKS);
+const MONTHS = ['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+let state = { person: 'pavla', view: 'week', week: 1, done: {}, year: 0 };
+try { const p = localStorage.getItem('kancelar-osoba'); if (PEOPLE[p]) state.person = p; } catch(e){}
+
+// ===== DATUMY (pracovní týden po–pá) =====
+const YEARS = Object.keys(window.SCHEDULES).map(Number).sort((a,b)=>a-b);
+const weeksOf = y => window.SCHEDULES[y].weeks;
+function dayOf(y, w, offset) {                 // offset 0 = pondělí
+  const [a,b,d] = window.SCHEDULES[y].start.split('-').map(Number);
+  return new Date(a, b-1, d + (w-1)*7 + offset);
+}
+const inYear = y => { const t = new Date(); return t >= dayOf(y,1,0) && t < dayOf(y, weeksOf(y).length+1, 0); };
+function pickYear() {
+  for (const y of YEARS) if (inYear(y)) return y;
+  return new Date() < dayOf(YEARS[0],1,0) ? YEARS[0] : YEARS[YEARS.length-1];
+}
+function thisWeek(y) {
+  const n = weeksOf(y).length, t = new Date();
+  for (let w = n; w >= 1; w--) if (t >= dayOf(y,w,0)) return w;
+  return 1;
+}
+const isNow = w => inYear(state.year) && w === thisWeek(state.year);
+function dateLabel(w) {
+  const a = dayOf(state.year,w,0), b = dayOf(state.year,w,4);
+  const f = d => d.getDate() + '. ' + (d.getMonth()+1) + '.';
+  return (a.getMonth() === b.getMonth() ? a.getDate() + '.' : f(a)) + ' – ' + f(b);
+}
+const monthOf = w => dayOf(state.year,w,2).getMonth();   // měsíc podle středy
+
+// ===== ROZPIS =====
+const rowOf = w => weeksOf(state.year).find(r => r.w === w);
+const personOf = v => PK.find(p => PEOPLE[p].name === v) || null;
+const tasksFor = (w, p) => TK.filter(k => personOf(rowOf(w)[k]) === p);
+const key = (w,t,p) => `${w}-${t}-${p}`;
+const isDone = (w,t,p) => !!state.done[key(w,t,p)];
+const doneCount = (w,p) => tasksFor(w,p).filter(t => isDone(w,t,p)).length;
+
+// ===== SYNCHRONIZACE (Firestore, projekt ukoly-zahrada, vlastní dokument kanceláře) =====
+let fs = null, db = null, unsubscribe = null;
+const docId = () => 'kancelar-' + state.year;
+const lsKey = () => 'kancelar-ukoly-' + state.year;
+
+function sync(text, warn) {
+  const el = document.getElementById('sync');
+  el.textContent = text; el.className = warn ? 'warn' : '';
+}
+async function initFirestore() {
+  sync('Připojuji…');
+  try {
+    const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js');
+    fs = await import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js');
+    db = fs.getFirestore(initializeApp({
+      apiKey: "AIzaSyCWQKgdV0j8VV_dF1c7b7kPpTMlUwSBRoo",
+      authDomain: "ukoly-zahrada.firebaseapp.com",
+      projectId: "ukoly-zahrada",
+      storageBucket: "ukoly-zahrada.firebasestorage.app",
+      messagingSenderId: "101044245869",
+      appId: "1:101044245869:web:ec22c6c1648520b09bf664"
+    }));
+    subscribe();
+  } catch(e) { syncFailed(e); }
+}
+function syncFailed(e) {
+  console.log('Firestore:', e);
+  sync('Bez synchronizace – odškrtnutí vidí jen toto zařízení', true);
+}
+function subscribe() {
+  if (!db) return;
+  if (unsubscribe) unsubscribe();
+  unsubscribe = fs.onSnapshot(fs.doc(db, 'ukoly', docId()), snap => {
+    if (snap.metadata.fromCache && !snap.exists()) return;   // offline: nech místní stav
+    state.done = snap.exists() ? (snap.data().done || {}) : {};
+    storeLocal();
+    sync('Synchronizováno se všemi zařízeními');
+    render();
+  }, syncFailed);
+}
+function storeLocal() { try { localStorage.setItem(lsKey(), JSON.stringify(state.done)); } catch(e){} }
+function loadLocal() {
+  state.done = {};
+  try { state.done = JSON.parse(localStorage.getItem(lsKey())) || {}; } catch(e){}
+}
+function toggle(t) {
+  const k = key(state.week, t, state.person), v = !state.done[k];
+  state.done[k] = v;
+  storeLocal(); render();
+  // posílá se jen změněný úkol, takže se odškrtnutí více lidí najednou nepřepíšou
+  if (db) fs.setDoc(fs.doc(db, 'ukoly', docId()), { done: { [k]: v } }, { merge: true }).catch(syncFailed);
+}
+
+// ===== OVLÁDÁNÍ =====
+function setPerson(p) { state.person = p; try { localStorage.setItem('kancelar-osoba', p); } catch(e){} render(); }
+function setView(v) { state.view = v; render(); }
+function openWeek(w) { state.week = w; state.view = 'week'; render(); scrollTo(0,0); }
+function changeWeek(d) { state.week = Math.max(1, Math.min(weeksOf(state.year).length, state.week + d)); render(); }
+function selectYear(y) { state.year = y; state.week = thisWeek(y); loadLocal(); }
+function setYear(y) { if (y === state.year) return; selectYear(y); subscribe(); render(); }
+function goToToday() { const y = pickYear(); if (y !== state.year) setYear(y); state.week = thisWeek(y); render(); }
+
+// ===== VYKRESLENÍ =====
+function render() {
+  document.getElementById('header-date').textContent =
+    new Date().toLocaleDateString('cs-CZ', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  document.getElementById('person-tabs').innerHTML = PK.map(p => {
+    const left = tasksFor(state.week,p).length - doneCount(state.week,p);
+    return `<button class="person-tab${p===state.person?' active':''}" aria-pressed="${p===state.person}" style="--c:${PEOPLE[p].color}" onclick="setPerson('${p}')">
+      <span class="avatar">${PEOPLE[p].name[0]}</span><span class="tab-name">${PEOPLE[p].name}</span>
+      <span class="tab-badge${left?'':' ok'}">${left ? 'zbývá ' + left : '✓ hotovo'}</span></button>`;
+  }).join('');
+  ['week','all','print'].forEach(v => document.getElementById('vbtn-'+v).classList.toggle('active', v===state.view));
+  const yt = document.getElementById('year-tabs');
+  yt.style.display = YEARS.length > 1 ? 'flex' : 'none';
+  yt.innerHTML = YEARS.map(y => `<button class="year-btn${y===state.year?' active':''}" onclick="setYear(${y})">${y}</button>`).join('');
+  document.getElementById('app-foot').textContent = 'Rozpis ze dne ' + window.ROZPIS_VERZE.split('-').reverse().map(Number).join('. ');
+  document.getElementById('main').innerHTML = { week: viewWeek, all: viewYear, print: viewPrint }[state.view]();
+}
+
+function viewWeek() {
+  const w = state.week, p = state.person, P = PEOPLE[p], mine = tasksFor(w,p), n = doneCount(w,p);
+  const first = dayOf(YEARS[0],1,0), before = new Date() < first;
+  const note = isNow(w) ? '<div class="now-label">aktuální týden</div>'
+    : before && w === 1 ? `<div class="now-label">začínáme ${first.getDate()}. ${first.getMonth()+1}.</div>`
+    : `<button class="today-btn" onclick="goToToday()">${before ? 'Na začátek' : 'Zpět na dnešek'}</button>`;
+  let h = `<div class="card week-nav">
+      <button class="week-nav-btn" aria-label="Předchozí týden" ${w===1?'disabled':''} onclick="changeWeek(-1)">◀</button>
+      <div class="week-nav-center"><div class="week-num">Týden ${w}</div><div class="week-date">${dateLabel(w)} ${dayOf(state.year,w,4).getFullYear()}</div>${note}</div>
+      <button class="week-nav-btn" aria-label="Další týden" ${w===weeksOf(state.year).length?'disabled':''} onclick="changeWeek(1)">▶</button></div>`;
+  if (mine.length) h += `<div class="card"><div class="progress-label"><span>Splněno tento týden</span><span>${n} z ${mine.length}</span></div>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${n/mine.length*100}%;background:${P.color}"></div></div></div>`;
+  h += `<div class="section-title" style="color:${P.color}">Úkoly ${P.gen}</div>`;
+  h += mine.map(t => { const d = isDone(w,t,p);
+    return `<button class="card task-card${d?' done':''}" aria-pressed="${d}" style="--c:${P.color}" onclick="toggle('${t}')">
+      <span class="task-check">${d?'✓':''}</span><span class="task-info"><span class="task-title">${TASKS[t].icon} ${TASKS[t].title}</span><span class="task-sub">${TASKS[t].freq}</span></span></button>`;
+  }).join('') || '<div class="card">Tento týden žádné úkoly.</div>';
+  h += '<div class="section-title">Ostatní tento týden</div>';
+  PK.filter(o => o !== p).forEach(o => tasksFor(w,o).forEach(t => { const d = isDone(w,t,o);
+    h += `<div class="card task-card other${d?' done':''}" style="--c:${PEOPLE[o].color}"><span class="task-check">${d?'✓':''}</span>
+      <span class="task-info"><span class="task-title">${TASKS[t].title}</span></span><span class="who">${PEOPLE[o].name}</span></div>`; }));
+  return h;
+}
+
+function viewYear() {
+  const p = state.person; let h = '', last = -1;
+  weeksOf(state.year).forEach(({w}) => {
+    const m = monthOf(w), ts = tasksFor(w,p), n = doneCount(w,p);
+    if (m !== last) { h += `<div class="month-label">${cap(MONTHS[m])} ${state.year}</div>`; last = m; }
+    h += `<button class="week-row${isNow(w)?' current-week':''}" onclick="openWeek(${w})"><span class="wr-num">${w}</span><span class="wr-date">${dateLabel(w)}</span>
+      <span class="wr-tasks">${ts.map(t => `<span class="wr-chip${isDone(w,t,p)?' done':''}">${TASKS[t].chip || TASKS[t].short}</span>`).join('') || 'Volno'}</span>
+      <span class="wr-progress">${ts.length ? (n===ts.length ? '✓' : n+'/'+ts.length) : ''}</span></button>`;
+  });
+  return h;
+}
+
+function viewPrint() {
+  const cur = monthOf(state.week);
+  return `<div class="card print-card"><h2>Celý rok ${state.year}</h2><p>2 strany A4 na výšku, každá na půl roku. S políčky k odškrtnutí.</p>
+      <button class="big-btn" onclick="doPrint()">Vytisknout rok</button></div>
+    <div class="card print-card"><h2>Jeden měsíc</h2><p>1 strana A4 s velkými políčky, třeba na lednici.</p>
+      <div class="print-row"><select id="print-month" aria-label="Měsíc">${MONTHS.map((m,i)=>`<option value="${i}"${i===cur?' selected':''}>${cap(m)}</option>`).join('')}</select>
+      <button class="big-btn" onclick="doPrint(+document.getElementById('print-month').value)">Vytisknout</button></div></div>
+    <div class="card"><ul class="rules">${TK.map(t=>`<li><span>${TASKS[t].title}</span><span>${TASKS[t].freq}</span></li>`).join('')}</ul></div>`;
+}
+
+// ===== TISK =====
+function sheet(cls, title, rows) {
+  let last = -1;
+  return `<section class="sheet ${cls}"><div class="sh-head"><h1>Úkoly v kanceláři</h1><div>${title}</div></div>
+    <table><colgroup><col style="width:6%"><col style="width:16%">${TK.map(()=>'<col style="width:13%">').join('')}</colgroup>
+    <thead><tr><th>Týd.</th><th>Po – Pá</th>${TK.map(t=>`<th>${TASKS[t].short}<small>${TASKS[t].freq}</small></th>`).join('')}</tr></thead><tbody>
+    ${rows.map(r => { const m = monthOf(r.w), nm = last !== -1 && m !== last; last = m;
+      return `<tr${nm?' class="new-month"':''}><td class="wk">${r.w}</td><td class="date">${dateLabel(r.w)}</td>${TK.map(t => { const p = personOf(r[t]);
+        return p ? `<td style="background:${PEOPLE[p].tint}"><span class="box"></span>${PEOPLE[p].name}</td>` : '<td class="none"></td>'; }).join('')}</tr>`; }).join('')}
+    </tbody></table><div class="sh-foot">Po splnění odškrtněte políčko.</div></section>`;
+}
+function fillPrint(month) {
+  const ws = weeksOf(state.year);
+  document.getElementById('print-area').innerHTML = month === undefined
+    ? sheet('year-sheet', '1. pololetí ' + state.year, ws.filter(r => r.w <= 26)) + sheet('year-sheet', '2. pololetí ' + state.year, ws.filter(r => r.w > 26))
+    : sheet('month-sheet', cap(MONTHS[month]) + ' ' + state.year, ws.filter(r => monthOf(r.w) === month));
+}
+let printReady = false;
+function doPrint(month) { fillPrint(month); printReady = true; window.print(); }
+addEventListener('beforeprint', () => { if (!printReady) fillPrint(); });   // Ctrl+P = celý rok
+addEventListener('afterprint', () => { printReady = false; });
+
+// ===== START =====
+selectYear(pickYear());
+render();
+initFirestore();
+
+// Když appka zůstane otevřená přes víkend, sama přeskočí na nový týden
+let openedOn = new Date().toDateString();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && new Date().toDateString() !== openedOn) { openedOn = new Date().toDateString(); goToToday(); }
+});
+
+if ('serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller; let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload(); } });
+  navigator.serviceWorker.register('sw.js').catch(e => console.log('SW:', e));
+}
+</script>
+</body>
+</html>
